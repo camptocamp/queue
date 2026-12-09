@@ -25,7 +25,6 @@ class IrCron(models.Model):
         compute="_compute_run_as_queue_job",
         readonly=False,
         store=True,
-        string="Channel",
     )
 
     @api.depends("run_as_queue_job")
@@ -42,9 +41,10 @@ class IrCron(models.Model):
         return server_action.run()
 
     def method_direct_trigger(self):
+        result = True
         for cron in self:
             if not cron.run_as_queue_job:
-                super(IrCron, cron).method_direct_trigger()
+                result = super(IrCron, cron).method_direct_trigger()
             else:
                 _cron = cron.with_user(cron.user_id).with_context(
                     lastcall=cron.lastcall
@@ -52,7 +52,7 @@ class IrCron(models.Model):
                 _cron._delay_run_job_as_queue_job(
                     server_action=_cron.ir_actions_server_id
                 )
-        return True
+        return result
 
     def _callback(self, cron_name, server_action_id):
         self.ensure_one()
